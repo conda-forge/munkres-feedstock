@@ -57,7 +57,16 @@ tests:
       - munkres --help
       # The noarch package must not ship the native extension
       - python -c "import importlib.util; assert importlib.util.find_spec('munkres._lapc') is None"
-      - python -m pytest -vv tests
+      # test_meson_build.py, test_repo_hygiene.py and the release verifier check the upstream
+      # repository (meson files, README, docs, tools/), not the installed package.
+      # The two runtime-budget tests are sized for the native kernel, which the noarch package omits.
+      - >-
+        python -m pytest -vv tests
+        --ignore=tests/test_meson_build.py
+        --ignore=tests/test_repo_hygiene.py
+        -k "not test_release_verifier_reports_no_problems
+        and not test_no_memory_growth_over_many_calls
+        and not test_pathological_runtimes_stay_bounded"
 
 about:
   homepage: https://github.com/iameishit/Paldita-munkres
