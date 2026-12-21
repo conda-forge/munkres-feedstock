@@ -1,0 +1,91 @@
+schema_version: 1
+
+context:
+  version: "3.0.0"
+
+package:
+  name: munkres
+  version: ${{ version }}
+
+source:
+  url: https://files.pythonhosted.org/packages/source/m/munkres/munkres-${{ version }}.tar.gz
+  sha256: 21f8a04bc28b34bbefc35d4af824b3d70de2f3d37d655da0a1474e5c2ba341bf
+  patches:
+    # Drop the optional C accelerator (munkres._lapc) so the noarch package is pure Python.
+    # Without it munkres falls back to its pure-Python solver, which gives identical results.
+    - 0001-skip-optional-c-extension.patch
+
+build:
+  noarch: python
+  number: 0
+  script: ${{ PYTHON }} -m pip install . -vv
+  python:
+    entry_points:
+      - munkres = munkres.cli:main
+
+requirements:
+  host:
+    - python ${{ python_min }}.*
+    - pip
+    - setuptools >=77
+  run:
+    - python >=${{ python_min }}
+
+tests:
+  - python:
+      imports:
+        - munkres
+      pip_check: true
+      python_version:
+        - ${{ python_min }}.*
+        - '*'
+  - requirements:
+      run:
+        - pytest >=8
+        - pytest-timeout >=2.3
+        - hypothesis >=6.100
+        - numpy >=1.26
+        - scipy >=1.11
+        - pandas >=2.1
+    files:
+      source:
+        - tests/
+        - examples/
+        - benchmarks/
+        - pyproject.toml
+    script:
+      - munkres --help
+      # The noarch package must not ship the native extension
+      - python -c "import importlib.util; assert importlib.util.find_spec('munkres._lapc') is None"
+      # test_meson_build.py, test_repo_hygiene.py and the release verifier check the upstream
+      # repository (meson files, README, docs, tools/), not the installed package.
+      # The two runtime-budget tests are sized for the native kernel, which the noarch package omits.
+      - >-
+        python -m pytest -vv tests
+        --ignore=tests/test_meson_build.py
+        --ignore=tests/test_repo_hygiene.py
+        -k "not test_release_verifier_reports_no_problems
+        and not test_no_memory_growth_over_many_calls
+        and not test_pathological_runtimes_stay_bounded"
+
+about:
+  homepage: https://github.com/iameishit/Paldita-munkres
+  license: Apache-2.0
+  license_file:
+    - LICENSE.md
+    - NOTICE
+  summary: 'The Munkres (Hungarian) algorithm for the assignment problem: fast, typed, dependency-free.'
+  description: |
+    The Munkres module provides an O(n^3) implementation of the Munkres
+    algorithm (also called the Hungarian algorithm or the Kuhn-Munkres
+    algorithm). The algorithm models an assignment problem as an NxM cost
+    matrix, where each element represents the cost of assigning the ith worker
+    to the jth job, and it figures out the least-cost solution, choosing a
+    single item from each row and column in the matrix, such that no row and
+    no column are used more than once.
+  documentation: https://github.com/iameishit/Paldita-munkres#readme
+  repository: https://github.com/iameishit/Paldita-munkres
+
+extra:
+  recipe-maintainers:
+    - CJ-Wright

@@ -1,0 +1,16 @@
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -72,13 +72,6 @@
+ package-dir = { "" = "src" }
+ include-package-data = false
+ 
+-[[tool.setuptools.ext-modules]]
+-name = "munkres._lapc"
+-sources = ["src/munkres/_native/lapmodule.c"]
+-# Portable flags: no -march=native (wheels must run on any CPU) and no -ffast-math (IEEE NaN semantics kept).
+-extra-compile-args = ["-O3", "-fno-trapping-math", "-fno-math-errno", "-funroll-loops"]
+-optional = true   # if the C compiler is missing the package still installs and runs in pure Python
+-
+ [tool.setuptools.packages.find]
+ where = ["src"]
+ 
